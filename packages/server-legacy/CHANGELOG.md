@@ -1,5 +1,12 @@
 # @modelcontextprotocol/server-legacy
 
+## 2.6.0
+
+### Patch Changes
+
+- Updated dependencies [[`abf757e`](https://github.com/modelcontextprotocol/typescript-sdk/commit/abf757e9914778291a167837c919cee97a7db75b)]:
+    - @modelcontextprotocol/core@2.6.0
+
 ## 2.5.0
 
 ### Patch Changes
