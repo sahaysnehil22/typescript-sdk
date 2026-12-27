@@ -43,6 +43,16 @@ export interface CreateMcpFastifyAppOptions {
 }
 
 /**
+ * Whether a bind host is localhost-class. Hostnames are case-insensitive and
+ * a single trailing dot is the same fully qualified name, so `LOCALHOST` and
+ * `localhost.` must arm the same protection as `localhost`.
+ */
+function isLocalhostHost(host: string): boolean {
+    const normalized = host.toLowerCase().replace(/\.$/, '');
+    return normalized === '127.0.0.1' || normalized === 'localhost' || normalized === '::1';
+}
+
+/**
  * Creates a Fastify application pre-configured for MCP servers.
  *
  * When the host is `'127.0.0.1'`, `'localhost'`, or `'::1'` (the default is `'127.0.0.1'`),
@@ -83,8 +93,7 @@ export function createMcpFastifyApp(options: CreateMcpFastifyAppOptions = {}): F
         app.addHook('onRequest', hostHeaderValidation(allowedHosts));
     } else {
         // Apply DNS rebinding protection automatically for localhost hosts
-        const localhostHosts = ['127.0.0.1', 'localhost', '::1'];
-        if (localhostHosts.includes(host)) {
+        if (isLocalhostHost(host)) {
             app.addHook('onRequest', localhostHostValidation());
         } else if (host === '0.0.0.0' || host === '::') {
             // Warn when binding to all interfaces without DNS rebinding protection
@@ -101,7 +110,7 @@ export function createMcpFastifyApp(options: CreateMcpFastifyAppOptions = {}): F
     // by default. Requests without an Origin header always pass.
     if (allowedOrigins) {
         app.addHook('onRequest', originValidation(allowedOrigins));
-    } else if (['127.0.0.1', 'localhost', '::1'].includes(host)) {
+    } else if (isLocalhostHost(host)) {
         app.addHook('onRequest', localhostOriginValidation());
     }
 

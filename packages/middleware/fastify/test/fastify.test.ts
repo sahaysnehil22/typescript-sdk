@@ -146,6 +146,21 @@ describe('@modelcontextprotocol/fastify', () => {
             expect(typeof app.post).toBe('function');
         });
 
+        test.each(['localhost.', 'LOCALHOST'])('should apply DNS rebinding protection for %s host', async host => {
+            const app = createMcpFastifyApp({ host });
+            app.get('/health', async () => 'ok');
+
+            const badHost = await app.inject({ method: 'GET', url: '/health', headers: { host: 'evil.example.com' } });
+            expect(badHost.statusCode).toBe(403);
+
+            const badOrigin = await app.inject({
+                method: 'GET',
+                url: '/health',
+                headers: { host: 'localhost:3000', origin: 'http://evil.example.com' }
+            });
+            expect(badOrigin.statusCode).toBe(403);
+        });
+
         test('should apply DNS rebinding protection for ::1 host', () => {
             const app = createMcpFastifyApp({ host: '::1' });
             expect(app).toBeDefined();

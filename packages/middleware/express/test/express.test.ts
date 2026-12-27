@@ -160,6 +160,19 @@ describe('@modelcontextprotocol/express', () => {
             expect(app).toBeDefined();
         });
 
+        test.each(['localhost.', 'LOCALHOST'])('should apply DNS rebinding protection for %s host', async host => {
+            const app = createMcpExpressApp({ host });
+            app.get('/health', (_req: Request, res: Response) => {
+                res.json({ ok: true });
+            });
+
+            const badHost = await supertest(app).get('/health').set('Host', 'evil.example.com');
+            expect(badHost.status).toBe(403);
+
+            const badOrigin = await supertest(app).get('/health').set('Host', 'localhost:3000').set('Origin', 'http://evil.example.com');
+            expect(badOrigin.status).toBe(403);
+        });
+
         test('should apply DNS rebinding protection for ::1 host', () => {
             const app = createMcpExpressApp({ host: '::1' });
             expect(app).toBeDefined();

@@ -39,6 +39,19 @@ describe('@modelcontextprotocol/hono', () => {
         expect(good.status).toBe(200);
     });
 
+    test.each(['localhost.', 'LOCALHOST'])('createMcpHonoApp applies DNS rebinding protection for %s host', async host => {
+        const app = createMcpHonoApp({ host });
+        app.get('/health', c => c.text('ok'));
+
+        const badHost = await app.request('http://localhost/health', { headers: { Host: 'evil.example.com' } });
+        expect(badHost.status).toBe(403);
+
+        const badOrigin = await app.request('http://localhost/health', {
+            headers: { Host: 'localhost:3000', Origin: 'http://evil.example.com' }
+        });
+        expect(badOrigin.status).toBe(403);
+    });
+
     test('createMcpHonoApp uses allowedHosts when provided (even when binding to 0.0.0.0)', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const app = createMcpHonoApp({ host: '0.0.0.0', allowedHosts: ['myapp.local'] });
